@@ -33,6 +33,15 @@ jobs:
             target/cucumber.json
             target/cucumber.xml
             target/surefire-reports/
+      - name: Keep the JUnit reports for the portfolio count
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-test-${{ strategy.job-index }}
+          path: |
+            **/target/surefire-reports/*.xml
+            **/target/failsafe-reports/*.xml
+          if-no-files-found: ignore
 
   # Scenarios that expose defects in the public ParaBank demo (see README).
   # They run on every push so a fix on Parasoft's side shows up here,
@@ -51,3 +60,11 @@ jobs:
       - uses: browser-actions/setup-chrome@v1
       - name: Run @known-defect scenarios
         run: mvn -B -ntp clean test -Dheadless=true "-Dcucumber.filter.tags=@known-defect"
+
+  # Counts the tests above from their JUnit reports and publishes portfolio-stats.json, which keeps the
+  # portfolio (rbchy.github.io/rbchy, the resume, github.com/rbchy) up to date. Never turns CI red.
+  portfolio-stats:
+    needs: [test]
+    permissions:
+      contents: write
+    uses: rbchy/rbchy/.github/workflows/portfolio-stats.yml@main
